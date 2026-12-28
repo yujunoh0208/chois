@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Putz-Checkliste 1. Januar</title>
+<meta name="claude:search" content="Putz-Checkliste (cleaning checklist) in German for a restaurant deep clean on 1 January 2027. Staff tap large rows to tick off 12 tasks grouped by area, with a progress bar and a reset button. Yellow header, white list, made for a tablet.">
+<style>
+/* Shared colors and base text / Gemeinsame Farben und Grundschrift */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181c);--ink:light-dark(#1b1c20,#f3f2ee);--soft:light-dark(#5b5d66,#b4b5bd);--line:light-dark(#dedfe4,#383a42);--done:light-dark(#fff6cf,#2f2b19);--blue:light-dark(#1747c9,#8fb0ff);--tick:light-dark(#fff,#17181c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header,main{padding-inline:max(16px,calc((100vw - 1100px)/2))}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#ffd63a;color:#1b1c20;padding-block:28px 24px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 6px}
+header p{margin:0}
+#count{font-weight:700;margin-top:18px}
+#bar{height:14px;border-radius:7px;background:#fff;margin-top:8px;overflow:hidden}
+#fill{height:100%;width:0;background:#1747c9;transition:width .2s}
+</style>
+<header>
+  <h1>Putz-Checkliste</h1>
+  <p>Freitag, 1. Januar 2027 · von oben nach unten arbeiten</p>
+  <p id="count" aria-live="polite">0 von 12 erledigt</p>
+  <div id="bar"><div id="fill"></div></div>
+</header>
+<style>
+main{padding-block:12px 48px}
+#list{columns:2 380px;column-gap:40px}
+section{break-inside:avoid;padding-top:16px}
+h2{font-size:20px;margin:0 0 4px}
+label{display:flex;align-items:center;gap:16px;min-height:64px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;touch-action:manipulation}
+input{appearance:none;-webkit-appearance:none;flex:none;width:32px;height:32px;margin:0;border:2px solid var(--soft);border-radius:8px;display:grid;place-items:center}
+input:checked{background:var(--blue);border-color:var(--blue)}
+input:checked::after{content:"";width:9px;height:17px;border:solid var(--tick);border-width:0 4px 4px 0;transform:translateY(-2px) rotate(45deg)}
+label:has(:checked){background:var(--done);color:var(--soft);text-decoration:line-through}
+input:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+button{margin-top:32px;min-height:48px;padding:10px 20px;font:inherit;color:var(--ink);background:none;border:2px solid var(--soft);border-radius:10px;cursor:pointer}
+</style>
+<main>
+  <div id="list"></div>
+  <button id="reset" type="button">Alle Häkchen zurücksetzen</button>
+</main>
+<script>
+{
+  // Edit tasks here: [id, text]. Keep ids stable, saved ticks depend on them.
+  // Aufgaben hier ändern: [ID, Text]. IDs nicht ändern, gespeicherte Häkchen hängen daran.
+  const areas = [
+    ['Kühlung', [
+      ['freezer', 'Tiefkühler reinigen'],
+      ['fridge-up', 'Getränkekühlschrank im Restaurant (oben) reinigen'],
+      ['fridge-down', 'Getränkekühlschrank im Lager (unten) reinigen']]],
+    ['Dekoration', [
+      ['xmas', 'Weihnachtsdeko abnehmen, sortieren und ins Lager bringen']]],
+    ['Fenster', [
+      ['curtain', 'Vorhangschnüre reinigen'],
+      ['lamps', 'Fensterlampen reinigen'],
+      ['windows', 'Alle Fensterbereiche von Staub und Fett befreien']]],
+    ['Gastraum und Theke', [
+      ['pictures', 'Bilderrahmen oben abstauben'],
+      ['wardrobe', 'Garderobenschrank oben und innen auswischen'],
+      ['shelves', 'Alle Regale abwischen'],
+      ['counter', 'Theke oben reinigen'],
+      ['highchairs', 'Kinderstühle reinigen']]]
+  ];
+  const KEY = 'chois-putzen-2027-01-01';
+  const $ = id => document.getElementById(id);
+  let done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* storage unavailable / Speicher nicht verfügbar */ }
+
+  $('list').innerHTML = areas.map(([name, tasks]) => `<section><h2>${name}</h2>${tasks.map(([id, text]) =>
+    `<label><input type="checkbox" id="${id}"><span>${text}</span></label>`).join('')}</section>`).join('');
+  const boxes = [...document.querySelectorAll('input')];
+
+  // Show state and progress / Zustand und Fortschritt anzeigen
+  const show = () => {
+    boxes.forEach(b => { b.checked = !!done[b.id]; });
+    const n = boxes.filter(b => b.checked).length;
+    $('count').textContent = n === boxes.length ? 'Alles erledigt!' : `${n} von ${boxes.length} erledigt`;
+    $('fill').style.width = 100 * n / boxes.length + '%';
+  };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) { /* ignore / ignorieren */ } show(); };
+  $('list').addEventListener('change', e => { done[e.target.id] = e.target.checked; save(); });
+
+  // Second tap confirms the reset / Zweites Tippen bestätigt das Zurücksetzen
+  let timer = 0;
+  const idle = () => { timer = 0; $('reset').textContent = 'Alle Häkchen zurücksetzen'; };
+  $('reset').addEventListener('click', () => {
+    if (timer) { clearTimeout(timer); idle(); done = {}; save(); return; }
+    $('reset').textContent = 'Wirklich alle löschen? Nochmal tippen';
+    timer = setTimeout(idle, 4000);
+  });
+  show();
+}
+</script>
+</body>
+</html>
